@@ -160,7 +160,7 @@ func (tests *UnitTests) CompileDockerfile(output *dockerfile.Output) error {
 					MountCache(filepath.Join(tests.meta.GoPath, "pkg"), tests.meta.GitHubRepository).
 					MountCache("/tmp", tests.meta.GitHubRepository).
 					Env("GOFIPS140", "latest").
-					Env("GODEBUG", "fips140=only,tlsmlkem=0"),
+					Env("GODEBUG", "fips140=only"),
 			))
 	}
 
