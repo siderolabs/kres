@@ -24,40 +24,8 @@ func (builder *builder) DetectGit() (bool, error) {
 		return false, nil //nolint:nilerr
 	}
 
-	c, err := repo.Config()
-	if err != nil {
-		return true, fmt.Errorf("failed to get repository configuration: %w", err)
-	}
-
-	rawConfig := c.Raw
-
-	const (
-		main              = "main"
-		branchSectionName = "branch"
-	)
-
-	if !rawConfig.HasSection(branchSectionName) {
-		return true, fmt.Errorf("repository configuration section %q not found", branchSectionName)
-	}
-
-	branchSection := rawConfig.Section(branchSectionName)
-
-	for _, b := range branchSection.Subsections {
-		if b.Name == main {
-			builder.meta.MainBranch = main
-
-			break
-		}
-
-		remote := b.Option("remote")
-		if remote == git.DefaultRemoteName {
-			builder.meta.MainBranch = b.Name
-		}
-	}
-
-	if builder.meta.MainBranch == "" {
-		builder.meta.MainBranch = main
-	}
+	// Can be overridden with common.Repository's mainBranch in .kres.yaml.
+	builder.meta.MainBranch = "main"
 
 	if head, headErr := repo.Head(); headErr == nil && head.Name().IsBranch() {
 		builder.meta.CurrentBranch = head.Name().Short()
