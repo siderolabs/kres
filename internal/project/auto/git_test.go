@@ -70,6 +70,39 @@ func TestDetectGitWorktree(t *testing.T) {
 	}
 }
 
+// TestDetectGitMainBranchIgnoresLocalBranches ensures the main branch is not
+// guessed from the local branch configuration: with no local "main" branch and
+// a feature branch tracking origin, the main branch must still be "main".
+func TestDetectGitMainBranchIgnoresLocalBranches(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not found")
+	}
+
+	root := filepath.Join(t.TempDir(), "repo")
+
+	runGit(t, "", "init", root)
+	runGit(t, root, "config", "user.email", "test@example.com")
+	runGit(t, root, "config", "user.name", "Test")
+	runGit(t, root, "config", "commit.gpgsign", "false")
+	runGit(t, root, "commit", "--allow-empty", "-m", "init")
+	runGit(t, root, "branch", "-M", "feature")
+	runGit(t, root, "remote", "add", "origin", "git@github.com:siderolabs/example.git")
+	runGit(t, root, "config", "branch.feature.remote", "origin")
+	runGit(t, root, "config", "branch.feature.merge", "refs/heads/feature")
+
+	t.Chdir(root)
+
+	options := &meta.Options{
+		CompileGithubWorkflowsOnly: true,
+	}
+
+	_, err := auto.Build(options)
+	require.NoError(t, err)
+
+	assert.Equal(t, "main", options.MainBranch)
+	assert.Equal(t, "feature", options.CurrentBranch)
+}
+
 func runGit(t *testing.T, dir string, args ...string) {
 	t.Helper()
 
