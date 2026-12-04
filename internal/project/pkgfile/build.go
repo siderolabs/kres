@@ -16,6 +16,7 @@ import (
 	"github.com/siderolabs/kres/internal/output/ghworkflow"
 	"github.com/siderolabs/kres/internal/output/makefile"
 	"github.com/siderolabs/kres/internal/output/renovate"
+	"github.com/siderolabs/kres/internal/project/common"
 	"github.com/siderolabs/kres/internal/project/meta"
 )
 
@@ -86,7 +87,9 @@ func (pkgfile *Build) CompileMakefile(output *makefile.Output) error {
 	output.VariableGroup("sync bldr image with pkgfile").
 		Variable(makefile.SimpleVariable("BLDR_RELEASE", pkgfile.BldrImageVersion)).
 		Variable(makefile.SimpleVariable("BLDR_IMAGE", "ghcr.io/siderolabs/bldr:$(BLDR_RELEASE)")).
-		Variable(makefile.SimpleVariable("BLDR", "docker run --rm --user $(shell id -u):$(shell id -g) --volume $(PWD):/src --entrypoint=/bldr $(BLDR_IMAGE) --root=/src"))
+		Variable(makefile.RecursiveVariable("BLDR", "docker run --rm "+common.DockerRunSELinuxOpt+" "+common.DockerRunUserRef+" --volume $(PWD):/src --entrypoint=/bldr $(BLDR_IMAGE) --root=/src"))
+
+	common.DeclareDockerRunUser(output)
 
 	buildArgs := makefile.RecursiveVariable("BUILD_ARGS", "--build-arg=SOURCE_DATE_EPOCH=$(SOURCE_DATE_EPOCH)")
 

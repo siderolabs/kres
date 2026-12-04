@@ -14,7 +14,8 @@ import (
 )
 
 const renovateLocalCommand = `@docker run --rm \
-	--user $(shell id -u):$(shell id -g) \
+	` + DockerRunSELinuxOpt + ` \
+	` + DockerRunUserRef + ` \
 	-v $(PWD):/src \
 	-w /src \
 	-e GITHUB_TOKEN \
@@ -127,6 +128,8 @@ func (r *Renovate) CompileMakefile(output *makefile.Output) error {
 	if !r.Enabled {
 		return nil
 	}
+
+	DeclareDockerRunUser(output)
 
 	output.Target("renovate-local").
 		Phony().

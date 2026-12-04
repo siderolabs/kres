@@ -19,6 +19,7 @@ import (
 	"github.com/siderolabs/kres/internal/output/license"
 	"github.com/siderolabs/kres/internal/output/makefile"
 	"github.com/siderolabs/kres/internal/output/template"
+	"github.com/siderolabs/kres/internal/project/common"
 	"github.com/siderolabs/kres/internal/project/golang/templates"
 	"github.com/siderolabs/kres/internal/project/meta"
 )
@@ -129,7 +130,7 @@ func (generate *Generate) CompileMakefile(output *makefile.Output) error {
 	if generate.meta.GitHubRepository == "kres" {
 		// Kres should be kept up to date with itself, so re-run kres on itself
 		// using the local sources whenever generate runs.
-		target.Script("@docker run --rm -v $(PWD):/src -w /src -e GITHUB_TOKEN golang:$(GO_VERSION) go run ./cmd/kres gen")
+		target.Script("@docker run --rm " + common.DockerRunSELinuxOpt + " -v $(PWD):/src -w /src -e GITHUB_TOKEN golang:$(GO_VERSION) go run ./cmd/kres gen")
 	}
 
 	if output.HasTarget("check-dirty") {

@@ -42,7 +42,7 @@ func (conformance *Conformance) CompileMakefile(output *makefile.Output) error {
 
 	output.Target(conformance.Name()).
 		Script("@docker pull $(" + conformanceImageEnvVarName + ")").
-		Script("@docker run --rm -v $(PWD):/src " + gitCommonDirMountRef + " -w /src $(" + conformanceImageEnvVarName + ") enforce").
+		Script("@docker run --rm " + DockerRunSELinuxOpt + " -v $(PWD):/src " + gitCommonDirMountRef + " -w /src $(" + conformanceImageEnvVarName + ") enforce").
 		Phony()
 
 	return nil
