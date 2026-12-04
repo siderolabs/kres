@@ -34,7 +34,7 @@ jobs:
     steps:
       - name: gather-system-info
         id: system-info
-        uses: kenchan0130/actions-system-info@59699597e84e80085a750998045983daa49274c4 # version: v1.4.0
+        uses: kenchan0130/actions-system-info@ceae9371bdbf9ff80acc78f28f7824a39c9648b3 # version: v1.5.0
         continue-on-error: true
       - name: print-system-info
         run: |
@@ -101,7 +101,7 @@ jobs:
     steps:
       - name: gather-system-info
         id: system-info
-        uses: kenchan0130/actions-system-info@59699597e84e80085a750998045983daa49274c4 # version: v1.4.0
+        uses: kenchan0130/actions-system-info@ceae9371bdbf9ff80acc78f28f7824a39c9648b3 # version: v1.5.0
         continue-on-error: true
       - name: print-system-info
         run: |
@@ -136,7 +136,7 @@ jobs:
         run: |
           make integration-lts-amd64
       - name: save artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # version: v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # version: v7.0.2
         with:
           name: logs-lts-amd64
           path: |
@@ -159,7 +159,7 @@ jobs:
     steps:
       - name: gather-system-info
         id: system-info
-        uses: kenchan0130/actions-system-info@59699597e84e80085a750998045983daa49274c4 # version: v1.4.0
+        uses: kenchan0130/actions-system-info@ceae9371bdbf9ff80acc78f28f7824a39c9648b3 # version: v1.5.0
         continue-on-error: true
       - name: print-system-info
         run: |
@@ -194,7 +194,7 @@ jobs:
         run: |
           make integration-production-arm64
       - name: save artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # version: v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # version: v7.0.2
         with:
           name: logs-production-arm64
           path: |
