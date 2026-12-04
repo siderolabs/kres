@@ -125,8 +125,8 @@ const (
 	SetupNodeActionRef     = "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
 	// ChromaticActionVersion is the version of the chromaui/action github action.
 	// renovate: datasource=github-tags depName=chromaui/action
-	ChromaticActionVersion = "v18.15.6"
-	ChromaticActionRef     = "7a465b13039e8ea0d067a1808b0e364edcfab201"
+	ChromaticActionVersion = "v18.16.0"
+	ChromaticActionRef     = "2f0d984e54aea2fabf88b41e3e0da424af44ede6"
 	// SetupTerraformActionVersion is the version of setup terraform github action.
 	// renovate: datasource=github-tags depName=hashicorp/setup-terraform
 	SetupTerraformActionVersion = "v4.0.1"
