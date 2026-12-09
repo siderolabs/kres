@@ -249,6 +249,39 @@ func TestRepositoryProjectAutoAddWorkflowOtherOrganization(t *testing.T) {
 	assert.NotContains(t, steps[0].With, "repositories")
 }
 
+func TestRepositoryProjectAutoAddWorkflowNoIteration(t *testing.T) {
+	repo := common.NewRepository(&meta.Options{
+		MainBranch:         "main",
+		GitHubOrganization: "siderolabs",
+	})
+
+	repo.ProjectAutoAdd.IterationField = ""
+
+	o := ghworkflow.NewOutput("main", true, false, "")
+
+	require.NoError(t, repo.CompileGitHubWorkflow(o))
+
+	var buf bytes.Buffer
+
+	require.NoError(t, o.GenerateFile(projectAutoAddWorkflow, &buf))
+
+	var workflow struct {
+		Jobs map[string]struct {
+			Steps []struct {
+				Env map[string]string `yaml:"env"`
+			} `yaml:"steps"`
+		} `yaml:"jobs"`
+	}
+
+	require.NoError(t, yaml.Unmarshal(buf.Bytes(), &workflow))
+
+	steps := workflow.Jobs["project-auto-add"].Steps
+	require.Len(t, steps, 2)
+
+	// the script skips the iteration assignment when the field is empty
+	assert.Equal(t, "", steps[1].Env["PROJECT_ITERATION_FIELD"])
+}
+
 func TestRepositoryProjectAutoAddWorkflowInvalid(t *testing.T) {
 	for _, tc := range []struct {
 		name    string

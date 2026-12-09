@@ -1,15 +1,17 @@
 // Adds the pull request to the organization project, sets its status based on the draft state,
-// and assigns it to the current iteration.
+// and assigns it to the current iteration (if the iteration field is configured).
 //
 // All inputs come from the environment and the event payload, nothing is interpolated into the script.
 
 const pr = context.payload.pull_request;
 const action = context.payload.action;
 
+const withIteration = !!process.env.PROJECT_ITERATION_FIELD;
+
 const statusName = pr.draft ? process.env.PROJECT_DRAFT_STATUS : process.env.PROJECT_READY_STATUS;
 
 const { organization } = await github.graphql(
-  `query($owner: String!, $number: Int!, $statusField: String!, $iterationField: String!) {
+  `query($owner: String!, $number: Int!, $statusField: String!, $iterationField: String!, $withIteration: Boolean!) {
     organization(login: $owner) {
       projectV2(number: $number) {
         id
@@ -19,7 +21,7 @@ const { organization } = await github.graphql(
             options { id name }
           }
         }
-        iteration: field(name: $iterationField) {
+        iteration: field(name: $iterationField) @include(if: $withIteration) {
           ... on ProjectV2IterationField {
             id
             configuration {
@@ -35,6 +37,7 @@ const { organization } = await github.graphql(
     number: parseInt(process.env.PROJECT_NUMBER, 10),
     statusField: process.env.PROJECT_STATUS_FIELD,
     iterationField: process.env.PROJECT_ITERATION_FIELD,
+    withIteration,
   },
 );
 
@@ -48,7 +51,7 @@ if (!project.status?.id) {
   throw new Error(`single select field "${process.env.PROJECT_STATUS_FIELD}" not found in the project`);
 }
 
-if (!project.iteration?.id) {
+if (withIteration && !project.iteration?.id) {
   throw new Error(`iteration field "${process.env.PROJECT_ITERATION_FIELD}" not found in the project`);
 }
 
@@ -60,11 +63,11 @@ if (!statusOption) {
 
 // adding an item which is already in the project returns the existing item
 const { addProjectV2ItemById: { item } } = await github.graphql(
-  `mutation($project: ID!, $content: ID!, $iterationField: String!) {
+  `mutation($project: ID!, $content: ID!, $iterationField: String!, $withIteration: Boolean!) {
     addProjectV2ItemById(input: {projectId: $project, contentId: $content}) {
       item {
         id
-        iteration: fieldValueByName(name: $iterationField) {
+        iteration: fieldValueByName(name: $iterationField) @include(if: $withIteration) {
           ... on ProjectV2ItemFieldIterationValue { iterationId }
         }
       }
@@ -74,6 +77,7 @@ const { addProjectV2ItemById: { item } } = await github.graphql(
     project: project.id,
     content: pr.node_id,
     iterationField: process.env.PROJECT_ITERATION_FIELD,
+    withIteration,
   },
 );
 
@@ -101,7 +105,9 @@ core.info(`status set to "${statusName}"`);
 
 // (re)opened pull requests go to the current iteration, while draft state changes keep
 // the iteration which might have been changed manually (unless it is not set at all)
-if (action === 'opened' || action === 'reopened' || !item.iteration?.iterationId) {
+if (!withIteration) {
+  core.info('iteration field is not configured, iteration is not set');
+} else if (action === 'opened' || action === 'reopened' || !item.iteration?.iterationId) {
   const dayMs = 24 * 60 * 60 * 1000;
   const now = Date.now();
 

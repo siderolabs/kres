@@ -379,13 +379,16 @@ func (r *Repository) compileProjectAutoAddWorkflow(o *ghworkflow.Output) error {
 		return fmt.Errorf("projectAutoAdd: invalid organization %q", organization)
 	}
 
-	for _, field := range []struct{ name, value string }{
-		{"statusField", cfg.StatusField},
-		{"draftStatus", cfg.DraftStatus},
-		{"readyStatus", cfg.ReadyStatus},
-		{"iterationField", cfg.IterationField},
+	for _, field := range []struct {
+		name, value string
+		required    bool
+	}{
+		{"statusField", cfg.StatusField, true},
+		{"draftStatus", cfg.DraftStatus, true},
+		{"readyStatus", cfg.ReadyStatus, true},
+		{"iterationField", cfg.IterationField, false},
 	} {
-		if field.value == "" {
+		if field.required && field.value == "" {
 			return fmt.Errorf("projectAutoAdd: %s is not set", field.name)
 		}
 
