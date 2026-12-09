@@ -63,7 +63,7 @@ const (
 	DisVulnCheckVersion = "v0.0.0-20261125101115-22f75d7796f5"
 	// GoVersion is the version of Go.
 	// renovate: datasource=github-tags extractVersion=^go(?<version>.*)$ depName=golang/go
-	GoVersion = "1.27.4"
+	GoVersion = "1.27.5"
 	// GrpcGatewayVersion is the version of grpc-gateway.
 	// renovate: datasource=go depName=github.com/grpc-ecosystem/grpc-gateway
 	GrpcGatewayVersion = "v2.34.0"
@@ -101,7 +101,7 @@ const (
 	NodeContainerImageVersion = "26.14.0-alpine"
 	// PkgsVersion is the version of pkgs.
 	// renovate: datasource=github-tags depName=siderolabs/pkgs
-	PkgsVersion = "v1.14.0"
+	PkgsVersion = "v1.15.0"
 	// ProtobufGoVersion is the version of protobuf.
 	// renovate: datasource=go depName=google.golang.org/protobuf/cmd/protoc-gen-go
 	ProtobufGoVersion = "v1.36.12"
@@ -125,8 +125,8 @@ const (
 	SetupNodeActionRef     = "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
 	// ChromaticActionVersion is the version of the chromaui/action github action.
 	// renovate: datasource=github-tags depName=chromaui/action
-	ChromaticActionVersion = "v18.15.6"
-	ChromaticActionRef     = "7a465b13039e8ea0d067a1808b0e364edcfab201"
+	ChromaticActionVersion = "v18.18.0"
+	ChromaticActionRef     = "b0823bc2fecb087fb3afb5166719089cb4862376"
 	// SetupTerraformActionVersion is the version of setup terraform github action.
 	// renovate: datasource=github-tags depName=hashicorp/setup-terraform
 	SetupTerraformActionVersion = "v4.0.1"
