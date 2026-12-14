@@ -80,3 +80,16 @@ func directoryExists(rootPath, name string) (bool, error) {
 
 	return st.IsDir(), nil
 }
+
+func fileExists(rootPath, name string) (bool, error) {
+	st, err := os.Stat(filepath.Join(rootPath, name))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return false, nil
+		}
+
+		return false, err
+	}
+
+	return !st.IsDir(), nil
+}

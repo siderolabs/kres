@@ -72,6 +72,11 @@ func (builder *builder) build() error {
 			mandatory: true,
 		},
 		{
+			detect:    builder.DetectRust,
+			build:     builder.BuildRust,
+			mandatory: true,
+		},
+		{
 			detect:    builder.DetectGolang,
 			build:     builder.BuildGolang,
 			mandatory: true,
@@ -121,7 +126,7 @@ func (builder *builder) build() error {
 	}
 
 	if !mandatoryReached {
-		return errors.New("no Go or JS or Pkgfile files were found")
+		return errors.New("no Go or JS or Rust or Pkgfile files were found")
 	}
 
 	if len(builder.lintInputs) > 0 {

@@ -69,6 +69,24 @@ type JS struct {
 	ExtraDirectories []string `yaml:"extraDirectories"`
 }
 
+// Rust is the configuration of the Rust project.
+type Rust struct {
+	// Binaries are the cargo binary targets to build.
+	Binaries []RustBinary `yaml:"binaries"`
+	// ExtraDirectories are additional source directories to include, on top of the default ones.
+	ExtraDirectories []string `yaml:"extraDirectories"`
+}
+
+// RustBinary is the configuration of a Rust binary.
+type RustBinary struct {
+	// Name is the name of the cargo binary target, as passed to `cargo build --bin`.
+	//
+	// It is also used as the name of the build target and container image.
+	Name string `yaml:"name"`
+	// DisableImage disables building the container image for the binary.
+	DisableImage bool `yaml:"disableImage"`
+}
+
 // IntegrationTests defines integration tests builder to be generated.
 type IntegrationTests struct {
 	Tests []IntegrationTestConfig `yaml:"tests"`

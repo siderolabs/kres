@@ -50,6 +50,11 @@ func (builder *builder) DetectGolang() (bool, error) {
 		return false, err
 	}
 
+	// no Go modules at all: not a Go project (it might be e.g. a Rust one)
+	if len(lookupDirs) == 0 {
+		return false, nil
+	}
+
 	for _, dir := range lookupDirs {
 		_, err := os.Stat(filepath.Join(dir, ".kresignore"))
 		if err == nil {

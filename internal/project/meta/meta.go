@@ -45,6 +45,18 @@ type Options struct { //nolint:govet
 	// GoDirectories are directories containing Go source code.
 	GoDirectories []string
 
+	// RustDirectories are directories containing Rust source code.
+	RustDirectories []string
+
+	// RustBinaries are the Rust binaries to be built.
+	RustBinaries []RustBinary
+
+	// CargoHome is the path to the cargo home directory in the build container.
+	CargoHome string
+
+	// CargoTargetPath is the path to the cargo target directory root in the build container.
+	CargoTargetPath string
+
 	// ProtobufDirectories are directories containing .proto files.
 	ProtobufDirectories []string
 
@@ -56,6 +68,9 @@ type Options struct { //nolint:govet
 
 	// Go source files on top level.
 	GoSourceFiles []string
+
+	// RustSourceFiles are top-level files of the Rust project (manifests, toolchain configuration).
+	RustSourceFiles []string
 
 	// Markdown source files on top level.
 	MarkdownSourceFiles []string
@@ -131,6 +146,15 @@ type Command struct {
 
 	// Name defines command name.
 	Name string
+}
+
+// RustBinary defines Rust executable build configuration.
+type RustBinary struct {
+	// Name is the name of the cargo binary target.
+	Name string
+
+	// DisableImage disables building the container image for the binary.
+	DisableImage bool
 }
 
 // BuildArgs defines input argument list.

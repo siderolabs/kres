@@ -2,7 +2,7 @@
 
 Kres is a tool to automate generation of build instructions based on project structure.
 
-At the moment only Go projects are supported.
+Go, JavaScript (in `frontend/`), Rust and Pkgfile-based projects are supported.
 Kres is opinionated, that's by design.
 
 Following output files are generated automatically:

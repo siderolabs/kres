@@ -33,6 +33,7 @@ func (l *Spec) initDefaults() {
 	if l.IncludeSuffixes == nil {
 		l.IncludeSuffixes = []string{
 			".go",
+			".rs",
 		}
 	}
 

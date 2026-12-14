@@ -105,6 +105,15 @@ const (
 	// PkgsVersion is the version of pkgs.
 	// renovate: datasource=github-tags depName=siderolabs/pkgs
 	PkgsVersion = "v1.15.0"
+	// RustToolsVersion is the version of the tools image the Rust toolchain is layered on.
+	// renovate: datasource=github-tags depName=siderolabs/tools
+	RustToolsVersion = "v1.15.0"
+	// RustLLVMVersion is the version of the llvm image used by the Rust toolchain.
+	// renovate: datasource=github-tags depName=siderolabs/tools
+	RustLLVMVersion = "v1.15.0"
+	// RustcToolchainVersion is the version of the rustc image.
+	// renovate: datasource=github-tags depName=siderolabs/tools-rust
+	RustcToolchainVersion = "v1.16.0-alpha.0"
 	// ProtobufGoVersion is the version of protobuf.
 	// renovate: datasource=go depName=google.golang.org/protobuf/cmd/protoc-gen-go
 	ProtobufGoVersion = "v1.36.12"
