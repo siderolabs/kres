@@ -26,8 +26,9 @@ const (
 type GoVulnCheck struct { //nolint:govet
 	dag.BaseNode
 
-	Disabled bool   `yaml:"disabled"`
-	Version  string `yaml:"version"`
+	Disabled           bool   `yaml:"disabled"`
+	Version            string `yaml:"version"`
+	GoVulnCheckVersion string `yaml:"govulncheckVersion"`
 
 	meta                     *meta.Options
 	projectPath              string
@@ -45,8 +46,9 @@ func NewGoVulnCheck(meta *meta.Options, rootPath, projectPath string) *GoVulnChe
 	}
 
 	return &GoVulnCheck{
-		BaseNode: dag.NewBaseNode(genName("lint-govulncheck", projectPath)),
-		Version:  config.DisVulnCheckVersion,
+		BaseNode:           dag.NewBaseNode(genName("lint-govulncheck", projectPath)),
+		Version:            config.DisVulnCheckVersion,
+		GoVulnCheckVersion: config.GoVulnCheckVersion,
 
 		meta:                     meta,
 		projectPath:              projectPath,
@@ -64,6 +66,11 @@ func (lint *GoVulnCheck) CompileDockerignore(output *dockerignore.Output) error 
 
 // CompileMakefile implements makefile.Compiler.
 func (lint *GoVulnCheck) CompileMakefile(output *makefile.Output) error {
+	// The toolchain installs these tools even when the linter is disabled, so always define their versions.
+	output.VariableGroup(makefile.VariableGroupCommon).
+		Variable(makefile.OverridableVariable("DIS_VULNCHECK_VERSION", lint.Version)).
+		Variable(makefile.OverridableVariable("GOVULNCHECK_VERSION", lint.GoVulnCheckVersion))
+
 	if lint.Disabled {
 		output.Target(lint.Name()).Description("Disabled govulncheck linter.")
 
@@ -72,9 +79,6 @@ func (lint *GoVulnCheck) CompileMakefile(output *makefile.Output) error {
 
 	output.Target(lint.Name()).Description("Runs govulncheck linter.").
 		Script("@$(MAKE) target-$@")
-
-	output.VariableGroup(makefile.VariableGroupCommon).
-		Variable(makefile.OverridableVariable("DIS_VULNCHECK_VERSION", lint.Version))
 
 	return nil
 }

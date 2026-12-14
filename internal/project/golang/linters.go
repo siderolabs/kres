@@ -26,6 +26,7 @@ func NewLinters(meta *meta.Options) *Linters {
 		"GOLANGCILINT_VERSION",
 		"GOFUMPT_VERSION",
 		"DIS_VULNCHECK_VERSION",
+		"GOVULNCHECK_VERSION",
 	)
 
 	return &Linters{
@@ -49,9 +50,10 @@ func (linters *Linters) ToolchainBuild(stage *dockerfile.Stage) error {
 				MountCache(filepath.Join(linters.meta.CachePath, "go-build"), linters.meta.GitHubRepository).
 				MountCache(filepath.Join(linters.meta.GoPath, "pkg"), linters.meta.GitHubRepository),
 		).
+		Step(step.Arg("GOVULNCHECK_VERSION")).
 		Step(
 			step.Script(fmt.Sprintf(
-				`go install golang.org/x/vuln/cmd/govulncheck@latest \
+				`go install golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION} \
 	&& mv /go/bin/govulncheck %s/govulncheck`, linters.meta.BinPath,
 			)).
 				MountCache(filepath.Join(linters.meta.CachePath, "go-build"), linters.meta.GitHubRepository).

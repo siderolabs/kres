@@ -61,6 +61,9 @@ const (
 	// DisVulnCheckVersion is the version of dis-vulncheck.
 	// renovate: datasource=go versioning=loose depName=github.com/shanduur/dis-vulncheck
 	DisVulnCheckVersion = "v0.0.0-20261125101115-22f75d7796f5"
+	// GoVulnCheckVersion is the version of govulncheck.
+	// renovate: datasource=go depName=golang.org/x/vuln
+	GoVulnCheckVersion = "v1.11.0"
 	// GoVersion is the version of Go.
 	// renovate: datasource=github-tags extractVersion=^go(?<version>.*)$ depName=golang/go
 	GoVersion = "1.27.5"
