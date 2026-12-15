@@ -48,7 +48,8 @@ type Repository struct { //nolint:govet
 	MainBranch string `yaml:"mainBranch"`
 
 	// DryRun, when true, logs the intended branch protection / conform changes
-	// instead of calling the GitHub API. Must be set explicitly; when
+	// instead of making them. With GITHUB_TOKEN set, it still reads the release
+	// branches to log their protection. Must be set explicitly; when
 	// GITHUB_TOKEN is unset, GitHub API integration is skipped entirely.
 	DryRun bool `yaml:"dryRun,omitempty"`
 
@@ -549,17 +550,14 @@ func (r *Repository) enableBranchProtection(client *github.Client) error {
 
 	enforceContexts := r.buildEnforceContexts(nil)
 
-	if r.DryRun {
-		if r.AllowPushesToMain && targetBranchMain {
-			fmt.Printf(
-				"dry-run: branch protection for %s would allow direct pushes: "+
-					"no required pull request reviews, no required status checks\n",
-				targetBranch,
-			)
-
-			return nil
-		}
-
+	switch {
+	case r.DryRun && r.AllowPushesToMain && targetBranchMain:
+		fmt.Printf(
+			"dry-run: branch protection for %s would allow direct pushes: "+
+				"no required pull request reviews, no required status checks\n",
+			targetBranch,
+		)
+	case r.DryRun:
 		fmt.Printf(
 			"dry-run: branch protection for %s would require %d contexts:\n",
 			targetBranch,
@@ -569,11 +567,87 @@ func (r *Repository) enableBranchProtection(client *github.Client) error {
 		for _, c := range enforceContexts {
 			fmt.Printf("  - %s\n", c)
 		}
+	default:
+		if err := r.applyBranchProtection(client, targetBranch, targetBranchMain, enforceContexts); err != nil {
+			return err
+		}
+	}
 
+	if !targetBranchMain || client == nil {
 		return nil
 	}
 
-	return r.applyBranchProtection(client, targetBranch, targetBranchMain, enforceContexts)
+	return r.protectReleaseBranches(client, enforceContexts)
+}
+
+// protectReleaseBranches protects the release branches which require no status checks yet, e.g., a branch cut from main.
+//
+// A branch requires only the checks of main which ran on its last commit, as an older branch runs fewer CI jobs.
+// A branch which already requires checks is left alone.
+func (r *Repository) protectReleaseBranches(client *github.Client, enforceContexts []string) error {
+	for branch, err := range client.Repositories.ListBranchesIter(
+		context.Background(),
+		r.meta.GitHubOrganization,
+		r.meta.GitHubRepository,
+		&github.BranchListOptions{PerPage: 100},
+	) {
+		if err != nil {
+			return fmt.Errorf("failed to list branches: %w", err)
+		}
+
+		name := branch.GetName()
+
+		if !strings.HasPrefix(name, "release-") {
+			continue
+		}
+
+		protection, resp, err := client.Repositories.GetBranchProtection(context.Background(), r.meta.GitHubOrganization, r.meta.GitHubRepository, name)
+		if err != nil && (resp == nil || resp.StatusCode != http.StatusNotFound) {
+			return fmt.Errorf("failed to get branch protection for %s: %w", name, err)
+		}
+
+		if len(protection.GetRequiredStatusChecks().GetChecks()) > 0 {
+			continue
+		}
+
+		reported := map[string]struct{}{}
+
+		for run, err := range client.Checks.ListCheckRunsForRefIter(
+			context.Background(),
+			r.meta.GitHubOrganization,
+			r.meta.GitHubRepository,
+			name,
+			&github.ListCheckRunsOptions{PerPage: 100},
+		) {
+			if err != nil {
+				return fmt.Errorf("failed to list check runs for %s: %w", name, err)
+			}
+
+			reported[run.GetName()] = struct{}{}
+		}
+
+		contexts := slices.DeleteFunc(slices.Clone(enforceContexts), func(c string) bool {
+			_, ok := reported[c]
+
+			return !ok
+		})
+
+		if len(contexts) == 0 {
+			continue
+		}
+
+		if r.DryRun {
+			fmt.Printf("dry-run: branch protection for %s would require %d contexts: %s\n", name, len(contexts), strings.Join(contexts, ", "))
+
+			continue
+		}
+
+		if err = r.applyBranchProtection(client, name, false, contexts); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // SetAutoContextsFunc registers a callback that supplies auto-computed status
