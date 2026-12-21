@@ -65,3 +65,36 @@ func TestCompileMakefilePinnedBldrRelease(t *testing.T) {
 	assert.Contains(t, out, "BLDR_RELEASE := v0.5.0")
 	assert.NotContains(t, out, "BLDR_RELEASE := "+config.BldrImageVersion)
 }
+
+// TestCompileMakefileDefaultBldrJobs verifies the generated Makefile defines
+// the overridable exported BLDR_JOBS variable and passes it to buildx as a secret.
+func TestCompileMakefileDefaultBldrJobs(t *testing.T) {
+	build := pkgfile.NewBuild(&meta.Options{})
+
+	out := compileMakefile(t, build)
+
+	assert.Contains(t, out, "export BLDR_JOBS ?= 16\n")
+	assert.Contains(t, out, "COMMON_ARGS += --secret=id=BLDR_JOBS,env=BLDR_JOBS\n")
+}
+
+// TestCompileMakefileCustomBldrJobs verifies BLDR_JOBS default value can be
+// overridden (as set from .kres.yaml).
+func TestCompileMakefileCustomBldrJobs(t *testing.T) {
+	build := pkgfile.NewBuild(&meta.Options{})
+	build.BldrJobs = 8
+
+	out := compileMakefile(t, build)
+
+	assert.Contains(t, out, "export BLDR_JOBS ?= 8\n")
+}
+
+// TestCompileMakefileNoBldrJobs verifies zero BLDR_JOBS means no cap (empty value).
+func TestCompileMakefileNoBldrJobs(t *testing.T) {
+	build := pkgfile.NewBuild(&meta.Options{})
+	build.BldrJobs = 0
+
+	out := compileMakefile(t, build)
+
+	assert.Contains(t, out, "export BLDR_JOBS ?=\n")
+	assert.Contains(t, out, "COMMON_ARGS += --secret=id=BLDR_JOBS,env=BLDR_JOBS\n")
+}

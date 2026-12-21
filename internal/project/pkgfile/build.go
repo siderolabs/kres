@@ -8,6 +8,7 @@ package pkgfile
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/siderolabs/kres/internal/config"
@@ -25,6 +26,9 @@ const (
 	customTypeRegex            = "regex"
 )
 
+// DefaultBldrJobs is the default build parallelism cap (BLDR_JOBS) for bldr step scripts.
+const DefaultBldrJobs = 16
+
 // Build provides common pkgfile build environment settings.
 type Build struct {
 	meta              *meta.Options
@@ -40,6 +44,11 @@ type Build struct {
 			DefaultValue string `yaml:"defaultValue"`
 		} `yaml:"extraVariables"`
 	} `yaml:"makefile"`
+	// BldrJobs is the default value of the BLDR_JOBS Makefile variable, which caps
+	// the build parallelism (number of jobs) in bldr step scripts.
+	//
+	// Zero value means no cap.
+	BldrJobs              int  `yaml:"bldrJobs"`
 	UseBldrPkgTagResolver bool `yaml:"useBldrPkgTagResolver"`
 	DisableCrossBuilder   bool `yaml:"disableCrossBuilder"`
 }
@@ -66,6 +75,7 @@ func NewBuild(meta *meta.Options) *Build {
 		meta: meta,
 
 		BldrImageVersion: config.BldrImageVersion,
+		BldrJobs:         DefaultBldrJobs,
 
 		BaseNode: dag.NewBaseNode("pkgfile"),
 	}
@@ -102,7 +112,16 @@ func (pkgfile *Build) CompileMakefile(output *makefile.Output) error {
 		Push("--sbom=false").
 		Push("--progress=$(PROGRESS)").
 		Push("--platform=$(PLATFORM)").
+		Push("--secret=id=BLDR_JOBS,env=BLDR_JOBS").
 		Push("$(BUILD_ARGS)")
+
+	// BLDR_JOBS is passed to bldr as a BuildKit secret (exported to the environment of docker buildx),
+	// so that the value doesn't affect the build cache key
+	var bldrJobs string
+
+	if pkgfile.BldrJobs > 0 {
+		bldrJobs = strconv.Itoa(pkgfile.BldrJobs)
+	}
 
 	output.VariableGroup(makefile.VariableGroupCommon).
 		Variable(makefile.OverridableVariable("REGISTRY", "ghcr.io")).
@@ -116,6 +135,7 @@ func (pkgfile *Build) CompileMakefile(output *makefile.Output) error {
 		Variable(makefile.OverridableVariable("PUSH", "false")).
 		Variable(makefile.OverridableVariable("CI_ARGS", "")).
 		Variable(makefile.OverridableVariable("WITH_BUILD_DEBUG", "")).
+		Variable(makefile.OverridableVariable("BLDR_JOBS", bldrJobs).Export()).
 		Variable(buildArgs).
 		Variable(commonArgs)
 
