@@ -167,7 +167,7 @@ func NewGHWorkflow(meta *meta.Options) *GHWorkflow {
 // all jobs defined in this workflow, including per-entry names for flat-expanded
 // and flatJobMatrix matrix jobs. Jobs that don't run on pull requests (cronOnly
 // or gated by conditions that exclude PRs) are skipped. The result is suitable
-// for use as required status checks in branch protection.
+// for use as required status checks in the rulesets.
 func (gh *GHWorkflow) CollectEnforceContexts() []string {
 	var contexts []string
 

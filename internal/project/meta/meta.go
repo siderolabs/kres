@@ -105,7 +105,7 @@ type Options struct { //nolint:govet
 	// CompileGithubWorkflowsOnly indicates that only GitHub workflows should be compiled.
 	CompileGithubWorkflowsOnly bool
 
-	// EnforcedContexts is the list of required status checks for GitHub branch protection.
+	// EnforcedContexts is the list of required status checks for GitHub rulesets.
 	ExtraEnforcedContexts []string
 
 	// ContainerImageFrontend is the default frontend container image.

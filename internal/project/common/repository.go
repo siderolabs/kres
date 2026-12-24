@@ -47,18 +47,37 @@ type Repository struct { //nolint:govet
 
 	MainBranch string `yaml:"mainBranch"`
 
-	// DryRun, when true, logs the intended branch protection / conform changes
-	// instead of making them. With GITHUB_TOKEN set, it still reads the release
-	// branches to log their protection. Must be set explicitly; when
+	// DryRun, when true, logs the intended ruleset / conform changes instead of
+	// making them. With GITHUB_TOKEN set, it still reads the current state of the
+	// repository to log only the differences. Must be set explicitly; when
 	// GITHUB_TOKEN is unset, GitHub API integration is skipped entirely.
 	DryRun bool `yaml:"dryRun,omitempty"`
 
-	// AllowPushesToMain relaxes the branch protection rules so that commits can
+	// AllowPushesToMain relaxes the ruleset of the main branch so that commits can
 	// be pushed directly to the protected branch, bypassing pull requests: the
 	// required pull request reviews and required status checks are dropped,
 	// while the other protections (deletion, force pushes, linear history,
 	// signatures) stay in place.
 	AllowPushesToMain bool `yaml:"allowPushesToMain,omitempty"`
+
+	// AllowOriginBranches allows creating and pushing to any branch of the
+	// repository, so that pull requests can be submitted from the repository
+	// itself. By default, pull requests should be submitted from a fork: only the
+	// release branches, Renovate branches and AllowedBranches can be created.
+	AllowOriginBranches bool `yaml:"allowOriginBranches,omitempty"`
+
+	// AllowedBranches is the list of additional branch patterns which can be
+	// created and pushed to, e.g. "gh-pages" or "dependabot/**/*". The patterns
+	// use the fnmatch syntax, "*" doesn't match "/".
+	AllowedBranches []string `yaml:"allowedBranches,omitempty"`
+
+	// ReleaseTeam is the slug of the organization team which is allowed to create
+	// release branches and release tags. If not set, anyone with write access can.
+	ReleaseTeam string `yaml:"releaseTeam,omitempty"`
+
+	// ReleaseTags is the list of patterns of the release tags, which can't be moved
+	// or deleted once created. The patterns use the fnmatch syntax, "*" doesn't match "/".
+	ReleaseTags []string `yaml:"releaseTags,omitempty"`
 
 	EnableImmutableReleases bool `yaml:"enableImmutableReleases"`
 	EnableConform           bool `yaml:"enableConform"`
@@ -147,6 +166,11 @@ func NewRepository(meta *meta.Options) *Repository {
 		meta: meta,
 
 		MainBranch: meta.MainBranch,
+
+		ReleaseTags: []string{
+			"v*",
+			"pkg/*/v*",
+		},
 
 		EnableImmutableReleases: true,
 
@@ -252,7 +276,7 @@ func (r *Repository) CompileConform(o *conform.Output) error {
 }
 
 // conformJobName is the name of the conform workflow and its job, which is also
-// the status check context required by branch protection.
+// the status check context required by the rulesets.
 const conformJobName = "conform"
 
 // conformInstallScript downloads the conform release binary for the runner architecture
@@ -283,7 +307,7 @@ const skipBotPullRequests = "github.event.pull_request.user.login != 'dependabot
 // It generates the conform workflow which enforces the policies from .conform.yaml
 // on every commit of a pull request. The workflow needs only read access, so it works
 // for pull requests from forks as well. The job fails if any policy check fails, so
-// the job itself is the single status check required by branch protection.
+// the job itself is the single status check required by the rulesets.
 func (r *Repository) CompileGitHubWorkflow(o *ghworkflow.Output) error {
 	if err := r.compileProjectAutoAddWorkflow(o); err != nil {
 		return err
@@ -516,7 +540,11 @@ func (r *Repository) CompileGitHub(client *github.Client) error {
 		return nil
 	}
 
-	if err := r.enableBranchProtection(client); err != nil {
+	if err := r.setupRulesets(context.Background(), client); err != nil {
+		return err
+	}
+
+	if err := r.restrictMergeMethods(client); err != nil {
 		return err
 	}
 
@@ -535,119 +563,6 @@ func (r *Repository) CompileGitHub(client *github.Client) error {
 	}
 
 	return r.removeLegacyBot(client)
-}
-
-func (r *Repository) enableBranchProtection(client *github.Client) error {
-	// When kres runs from a release-* branch, protect that branch; otherwise
-	// protect main.
-	targetBranch := r.MainBranch
-	targetBranchMain := true
-
-	if strings.HasPrefix(r.meta.CurrentBranch, "release-") {
-		targetBranch = r.meta.CurrentBranch
-		targetBranchMain = false
-	}
-
-	enforceContexts := r.buildEnforceContexts(nil)
-
-	switch {
-	case r.DryRun && r.AllowPushesToMain && targetBranchMain:
-		fmt.Printf(
-			"dry-run: branch protection for %s would allow direct pushes: "+
-				"no required pull request reviews, no required status checks\n",
-			targetBranch,
-		)
-	case r.DryRun:
-		fmt.Printf(
-			"dry-run: branch protection for %s would require %d contexts:\n",
-			targetBranch,
-			len(enforceContexts),
-		)
-
-		for _, c := range enforceContexts {
-			fmt.Printf("  - %s\n", c)
-		}
-	default:
-		if err := r.applyBranchProtection(client, targetBranch, targetBranchMain, enforceContexts); err != nil {
-			return err
-		}
-	}
-
-	if !targetBranchMain || client == nil {
-		return nil
-	}
-
-	return r.protectReleaseBranches(client, enforceContexts)
-}
-
-// protectReleaseBranches protects the release branches which require no status checks yet, e.g., a branch cut from main.
-//
-// A branch requires only the checks of main which ran on its last commit, as an older branch runs fewer CI jobs.
-// A branch which already requires checks is left alone.
-func (r *Repository) protectReleaseBranches(client *github.Client, enforceContexts []string) error {
-	for branch, err := range client.Repositories.ListBranchesIter(
-		context.Background(),
-		r.meta.GitHubOrganization,
-		r.meta.GitHubRepository,
-		&github.BranchListOptions{PerPage: 100},
-	) {
-		if err != nil {
-			return fmt.Errorf("failed to list branches: %w", err)
-		}
-
-		name := branch.GetName()
-
-		if !strings.HasPrefix(name, "release-") {
-			continue
-		}
-
-		protection, resp, err := client.Repositories.GetBranchProtection(context.Background(), r.meta.GitHubOrganization, r.meta.GitHubRepository, name)
-		if err != nil && (resp == nil || resp.StatusCode != http.StatusNotFound) {
-			return fmt.Errorf("failed to get branch protection for %s: %w", name, err)
-		}
-
-		if len(protection.GetRequiredStatusChecks().GetChecks()) > 0 {
-			continue
-		}
-
-		reported := map[string]struct{}{}
-
-		for run, err := range client.Checks.ListCheckRunsForRefIter(
-			context.Background(),
-			r.meta.GitHubOrganization,
-			r.meta.GitHubRepository,
-			name,
-			&github.ListCheckRunsOptions{PerPage: 100},
-		) {
-			if err != nil {
-				return fmt.Errorf("failed to list check runs for %s: %w", name, err)
-			}
-
-			reported[run.GetName()] = struct{}{}
-		}
-
-		contexts := slices.DeleteFunc(slices.Clone(enforceContexts), func(c string) bool {
-			_, ok := reported[c]
-
-			return !ok
-		})
-
-		if len(contexts) == 0 {
-			continue
-		}
-
-		if r.DryRun {
-			fmt.Printf("dry-run: branch protection for %s would require %d contexts: %s\n", name, len(contexts), strings.Join(contexts, ", "))
-
-			continue
-		}
-
-		if err = r.applyBranchProtection(client, name, false, contexts); err != nil {
-			return err
-		}
-	}
-
-	return nil
 }
 
 // SetAutoContextsFunc registers a callback that supplies auto-computed status
@@ -786,6 +701,54 @@ func (r *Repository) enableImmutableReleases(client *github.Client) error {
 	return nil
 }
 
+// restrictMergeMethods turns off squash merges and merge commits in the repository settings, as they replace
+// the signed commits of the pull request with a commit signed by GitHub.
+//
+// The rulesets do the same for the branches which require a pull request, but the main branch doesn't
+// when AllowPushesToMain is set. GitHub requires at least one merge method, so rebase merges are left enabled:
+// they are blocked by the required signatures.
+func (r *Repository) restrictMergeMethods(client *github.Client) error {
+	const description = "allow only rebase merges in the repository settings"
+
+	if client == nil {
+		fmt.Printf("dry-run: repository would %s\n", description)
+
+		return nil
+	}
+
+	repository, _, err := client.Repositories.Get(context.Background(), r.meta.GitHubOrganization, r.meta.GitHubRepository)
+	if err != nil {
+		return fmt.Errorf("failed to get repository settings: %w", err)
+	}
+
+	if repository.GetAllowRebaseMerge() && !repository.GetAllowSquashMerge() && !repository.GetAllowMergeCommit() {
+		return nil
+	}
+
+	if r.DryRun {
+		fmt.Printf("dry-run: repository would %s\n", description)
+
+		return nil
+	}
+
+	if _, _, err = client.Repositories.Edit(
+		context.Background(),
+		r.meta.GitHubOrganization,
+		r.meta.GitHubRepository,
+		&github.Repository{
+			AllowRebaseMerge: new(true),
+			AllowSquashMerge: new(false),
+			AllowMergeCommit: new(false),
+		},
+	); err != nil {
+		return fmt.Errorf("failed to restrict merge methods: %w", err)
+	}
+
+	fmt.Println("squash merges and merge commits disabled")
+
+	return nil
+}
+
 func (r *Repository) buildEnforceContexts(base []string) []string {
 	enforceContexts := base
 
@@ -794,7 +757,7 @@ func (r *Repository) buildEnforceContexts(base []string) []string {
 	}
 
 	if !r.meta.CompileGithubWorkflowsOnly {
-		enforceContexts = append(enforceContexts, "default")
+		enforceContexts = append(enforceContexts, defaultContext)
 	}
 
 	enforceContexts = append(enforceContexts, r.meta.ExtraEnforcedContexts...)
@@ -804,109 +767,6 @@ func (r *Repository) buildEnforceContexts(base []string) []string {
 	}
 
 	return slices.Compact(slices.Sorted(slices.Values(enforceContexts)))
-}
-
-//nolint:gocyclo,cyclop
-func (r *Repository) applyBranchProtection(
-	client *github.Client,
-	branch string,
-	branchIsMain bool,
-	enforceContexts []string,
-) error {
-	branchProtection, resp, err := client.Repositories.GetBranchProtection(
-		context.Background(),
-		r.meta.GitHubOrganization,
-		r.meta.GitHubRepository,
-		branch,
-	)
-	if err != nil {
-		if resp == nil || resp.StatusCode != http.StatusNotFound {
-			return err
-		}
-	}
-
-	statusChecks := xslices.Map(enforceContexts, func(c string) *github.RequiredStatusCheck {
-		return &github.RequiredStatusCheck{
-			Context: c,
-		}
-	})
-
-	req := github.ProtectionRequest{
-		RequireLinearHistory: new(true),
-		AllowDeletions:       new(false),
-		AllowForcePushes:     new(false),
-		EnforceAdmins:        true,
-
-		RequiredPullRequestReviews: &github.PullRequestReviewsEnforcementRequest{
-			RequiredApprovingReviewCount: 1,
-		},
-
-		RequiredStatusChecks: &github.RequiredStatusChecks{
-			Strict: true,
-			Checks: &statusChecks,
-		},
-	}
-
-	if r.AllowPushesToMain && branchIsMain {
-		// Required reviews block direct pushes outright, and required status
-		// checks reject any push whose commit doesn't already have them passing,
-		// so both have to go for pushes to the branch to be possible.
-		req.RequiredPullRequestReviews = nil
-		req.RequiredStatusChecks = nil
-	}
-
-	if branchProtection != nil {
-		sigProtected, _, sigErr := client.Repositories.GetSignaturesProtectedBranch(
-			context.Background(),
-			r.meta.GitHubOrganization,
-			r.meta.GitHubRepository,
-			branch,
-		)
-		if sigErr != nil {
-			return nil //nolint:nilerr
-		}
-
-		// check if everything is already set up
-		if branchProtection.GetAllowDeletions().Enabled == *req.AllowDeletions &&
-			branchProtection.GetAllowForcePushes().Enabled == *req.AllowForcePushes &&
-			branchProtection.GetEnforceAdmins().Enabled == req.EnforceAdmins &&
-			branchProtection.GetRequireLinearHistory().Enabled == *req.RequireLinearHistory &&
-			pullRequestReviewsMatch(branchProtection, req.RequiredPullRequestReviews) &&
-			statusChecksMatch(branchProtection, req.RequiredStatusChecks, enforceContexts) &&
-			sigProtected.GetEnabled() {
-			return nil
-		}
-	}
-
-	_, updateResp, err := client.Repositories.UpdateBranchProtection(
-		context.Background(),
-		r.meta.GitHubOrganization,
-		r.meta.GitHubRepository,
-		branch,
-		&req,
-	)
-	if err != nil {
-		if updateResp != nil && updateResp.StatusCode == http.StatusNotFound {
-			fmt.Printf("branch %s not found, skipping protection\n", branch)
-
-			return nil
-		}
-
-		return err
-	}
-
-	if _, _, err = client.Repositories.RequireSignaturesOnProtectedBranch(
-		context.Background(),
-		r.meta.GitHubOrganization,
-		r.meta.GitHubRepository,
-		branch,
-	); err != nil {
-		return err
-	}
-
-	fmt.Printf("branch protection settings updated for %s\n", branch)
-
-	return nil
 }
 
 // removeConformWebhook removes the legacy conform webhook from the repository:
@@ -1028,56 +888,4 @@ func (r *Repository) removeLegacyBot(client *github.Client) error {
 	}
 
 	return nil
-}
-
-// pullRequestReviewsMatch reports whether the pull request review enforcement
-// on the branch already matches what is requested (including the relaxed case
-// where no reviews are required at all).
-func pullRequestReviewsMatch(
-	branchProtection *github.Protection,
-	req *github.PullRequestReviewsEnforcementRequest,
-) bool {
-	current := branchProtection.GetRequiredPullRequestReviews()
-
-	if req == nil {
-		return current == nil
-	}
-
-	return current != nil &&
-		current.DismissStaleReviews == req.DismissStaleReviews &&
-		current.RequiredApprovingReviewCount == req.RequiredApprovingReviewCount
-}
-
-// statusChecksMatch reports whether the required status checks on the branch
-// already match what is requested (including the relaxed case where no checks
-// are required at all).
-func statusChecksMatch(
-	branchProtection *github.Protection,
-	req *github.RequiredStatusChecks,
-	enforceContexts []string,
-) bool {
-	current := branchProtection.GetRequiredStatusChecks()
-
-	if req == nil {
-		return current == nil
-	}
-
-	return current != nil &&
-		current.Strict == req.Strict &&
-		current.Checks != nil &&
-		equalStringSlices(
-			xslices.Map(*current.Checks, func(s *github.RequiredStatusCheck) string {
-				return s.Context
-			}), enforceContexts,
-		)
-}
-
-func equalStringSlices(a, b []string) bool {
-	a = slices.Clone(a)
-	b = slices.Clone(b)
-
-	slices.Sort(a)
-	slices.Sort(b)
-
-	return slices.Equal(a, b)
 }
