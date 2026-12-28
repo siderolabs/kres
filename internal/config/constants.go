@@ -20,15 +20,15 @@ const (
 	CheckOutActionRef     = "3d3c42e5aac5ba805825da76410c181273ba90b1"
 	// CodeCovActionVersion is the version of codecov github action.
 	// renovate: datasource=github-tags depName=codecov/codecov-action
-	CodeCovActionVersion = "v7.1.1"
-	CodeCovActionRef     = "303a32d7a59b442fa8d48b6a1cc6825c09c847a5"
+	CodeCovActionVersion = "v7.2.0"
+	CodeCovActionRef     = "84b928902c8a96b3233d9019a0c1384c2a593d32"
 	// ConformVersion is the version of conform used in the conform GitHub workflow.
 	// renovate: datasource=github-releases depName=siderolabs/conform
 	ConformVersion = "v0.1.0-alpha.33"
 	// CreateGitHubAppTokenActionVersion is the version of create github app token action.
 	// renovate: datasource=github-tags depName=actions/create-github-app-token
-	CreateGitHubAppTokenActionVersion = "v3.4.0"
-	CreateGitHubAppTokenActionRef     = "f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc"
+	CreateGitHubAppTokenActionVersion = "v3.5.0"
+	CreateGitHubAppTokenActionRef     = "acaece7d8da19e4b5d04e168913c70a76932682e"
 	// DeepCopyVersion is the version of deepcopy.
 	// renovate: datasource=go depName=github.com/siderolabs/deep-copy
 	DeepCopyVersion = "v0.5.8"
@@ -51,13 +51,13 @@ const (
 	GoFmtVersion = "v0.12.0"
 	// GoImportsVersion is the version of goimports.
 	// renovate: datasource=go depName=golang.org/x/tools
-	GoImportsVersion = "v0.53.0"
+	GoImportsVersion = "v0.54.0"
 	// GoMockVersion is the version of gomock.
 	// renovate: datasource=go depName=github.com/uber-go/mock
 	GoMockVersion = "v0.6.0"
 	// GolangCIlintVersion is the version of golangci-lint.
 	// renovate: datasource=go depName=github.com/golangci/golangci-lint
-	GolangCIlintVersion = "v2.15.0"
+	GolangCIlintVersion = "v2.16.0"
 	// DisVulnCheckVersion is the version of dis-vulncheck.
 	// renovate: datasource=go versioning=loose depName=github.com/shanduur/dis-vulncheck
 	DisVulnCheckVersion = "v0.0.0-20261125101115-22f75d7796f5"
@@ -69,7 +69,7 @@ const (
 	GoVersion = "1.27.5"
 	// GrpcGatewayVersion is the version of grpc-gateway.
 	// renovate: datasource=go depName=github.com/grpc-ecosystem/grpc-gateway
-	GrpcGatewayVersion = "v2.34.0"
+	GrpcGatewayVersion = "v2.35.0"
 	// GrpcGoVersion is the version of grpc.
 	// renovate: datasource=go depName=google.golang.org/grpc/cmd/protoc-gen-go-grpc
 	GrpcGoVersion = "v1.6.2"
@@ -78,10 +78,10 @@ const (
 	HelmUnitTestVersion = "v1.3.0"
 	// HelmValuesSchemaJSONVersion is the version of helm values-schema-json plugin.
 	// renovate: datasource=github-tags depName=losisin/helm-values-schema-json
-	HelmValuesSchemaJSONVersion = "v2.6.1"
+	HelmValuesSchemaJSONVersion = "v3.0.1"
 	// HelmDocsVersion is the version of helm-docs tool.
 	// renovate: datasource=github-tags depName=norwoodj/helm-docs
-	HelmDocsVersion = "v1.15.1"
+	HelmDocsVersion = "v1.16.1"
 	// ImageSignerVersion is the version of the image-signer tool.
 	// renovate: datasource=github-releases depName=siderolabs/go-tools
 	ImageSignerVersion = "v0.3.2"
@@ -94,7 +94,7 @@ const (
 	MarkdownLintCLIVersion = "0.50.1"
 	// BunContainerImageVersion is the default bun container image.
 	// renovate: datasource=docker versioning=docker depName=oven/bun
-	BunContainerImageVersion = "1.4.5-alpine"
+	BunContainerImageVersion = "1.5.0-alpine"
 	// NodeContainerImageVersion is the default node container image.
 	//
 	// NOTE: Check renovate.json for the rules on this before bumping, e.g., pinned versions.
@@ -122,8 +122,8 @@ const (
 	ProtobufTSGatewayVersion = "v1.4.1"
 	// ReleaseActionVersion is the version of release github action.
 	// renovate: datasource=github-tags depName=softprops/action-gh-release
-	ReleaseActionVersion = "v3.0.5"
-	ReleaseActionRef     = "88b783939ccdbabad21b9a37510aed7fad5f2e60"
+	ReleaseActionVersion = "v3.1.1"
+	ReleaseActionRef     = "4b16ca36ffa01f3b44351ceb81325d21f48602d5"
 	// SentencesPerLineVersion is the version of sentences-per-line.
 	// renovate: datasource=npm depName=sentences-per-line
 	SentencesPerLineVersion = "0.5.6"
@@ -137,15 +137,15 @@ const (
 	SetupNodeActionRef     = "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
 	// ChromaticActionVersion is the version of the chromaui/action github action.
 	// renovate: datasource=github-tags depName=chromaui/action
-	ChromaticActionVersion = "v18.18.0"
-	ChromaticActionRef     = "b0823bc2fecb087fb3afb5166719089cb4862376"
+	ChromaticActionVersion = "v19.0.3"
+	ChromaticActionRef     = "b89b03bdfe16d94ac5117dde8d322d02d278d9ff"
 	// SetupTerraformActionVersion is the version of setup terraform github action.
 	// renovate: datasource=github-tags depName=hashicorp/setup-terraform
 	SetupTerraformActionVersion = "v4.0.1"
 	SetupTerraformActionRef     = "dfe3c3f87815947d99a8997f908cb6525fc44e9e"
 	// SyftVersion is the version of syft used for SBOM generation.
 	// renovate: datasource=go depName=github.com/anchore/syft
-	SyftVersion = "v1.57.2"
+	SyftVersion = "v1.58.0"
 	// SlackNotifyActionVersion is the version of slack notify github action.
 	// renovate: datasource=github-tags depName=slackapi/slack-github-action
 	SlackNotifyActionVersion = "v4.1.0"
